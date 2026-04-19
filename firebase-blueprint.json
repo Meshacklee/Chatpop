@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores basic user information and status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "status": { "type": "string" },
+        "email": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "publicKey": { "type": "string", "description": "Public key for E2E encryption" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName"]
+    },
+    "ChatRoom": {
+      "title": "Chat Room",
+      "description": "Represents a private or group chat session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["private", "group"] },
+        "name": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "admins": { "type": "array", "items": { "type": "string" } },
+        "lastMessage": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "members"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "An encrypted message within a chat room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "roomId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "content": { "type": "string", "description": "AES-encrypted content (base64)" },
+        "nonce": { "type": "string", "description": "Nonce used for encryption" },
+        "type": { "type": "string", "enum": ["text", "file", "image", "video"] },
+        "fileMetadata": { "type": "object" },
+        "readBy": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "senderId", "content", "type"]
+    },
+    "AppSetting": {
+      "title": "App Setting",
+      "description": "User-specific application settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "notificationsEnabled": { "type": "boolean" },
+        "blockedUsers": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Global user profiles."
+    },
+    "/rooms/{roomId}": {
+      "schema": "ChatRoom",
+      "description": "Chat rooms metadata."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages within a room."
+    },
+    "/settings/{userId}": {
+      "schema": "AppSetting",
+      "description": "User specific settings and blocks."
+    }
+  }
+}

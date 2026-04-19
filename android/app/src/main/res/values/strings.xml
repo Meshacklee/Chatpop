@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChatPoP</string>
+    <string name="title_activity_main">ChatPoP</string>
+    <string name="package_name">com.chatpop.app</string>
+    <string name="custom_url_scheme">com.chatpop.app</string>
+</resources>
