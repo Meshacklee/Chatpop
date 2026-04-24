@@ -18,7 +18,12 @@ import {
   CheckCheck,
   Lock,
   Menu,
-  ShieldAlert
+  ShieldAlert,
+  Smile,
+  Phone,
+  Video,
+  Paperclip,
+  Mic
 } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
@@ -71,32 +76,36 @@ const Sidebar = ({
   setIsSidebarOpen
 }: SidebarProps) => (
   <div className="flex flex-col h-full">
-    <div className="p-6 pb-2">
-      <h2 className="text-2xl font-black tracking-tighter uppercase text-primary italic mb-8">
-        ChatPoP
-      </h2>
+    {/* Sidebar Header */}
+    <div className="p-4 border-b border-border bg-background/95 backdrop-blur">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-bold text-foreground">Chats</h2>
+        <Dialog open={isInviteOpen} onOpenChange={setIsInviteOpen}>
+          <DialogTrigger 
+            render={(props) => (
+              <Button {...props} variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-muted">
+                <Plus className="w-4 h-4" />
+              </Button>
+            )}
+          />
+          <InviteDialog currentUserProfile={currentUserProfile} onTargetUser={startPrivateChat} />
+        </Dialog>
+      </div>
       
-      <div className="space-y-6">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Secure Channels</span>
-            <Dialog open={isInviteOpen} onOpenChange={setIsInviteOpen}>
-              <DialogTrigger 
-                render={(props) => (
-                  <Button {...props} variant="ghost" size="icon" className="h-6 w-6 text-primary hover:bg-primary/10 rounded-none">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                )}
-              />
-              <InviteDialog currentUserProfile={currentUserProfile} onTargetUser={startPrivateChat} />
-            </Dialog>
-          </div>
-        </div>
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input 
+          type="text" 
+          placeholder="Search chats..." 
+          className="w-full bg-muted/50 border-none rounded-full py-2 pl-9 pr-4 text-sm focus:outline-none focus:ring-1 focus:ring-primary/30"
+        />
       </div>
     </div>
 
-    <ScrollArea className="flex-1 mt-4 px-4 overflow-x-hidden">
-      <div className="space-y-1">
+    {/* Chat List */}
+    <ScrollArea className="flex-1 overflow-x-hidden">
+      <div className="divide-y divide-border/50">
         {rooms.map((room) => {
           const isActive = activeRoom?.id === room.id;
           const otherUid = room.members.find((id: string) => id !== user.uid);
@@ -108,22 +117,28 @@ const Sidebar = ({
                 setActiveRoom(room);
                 setIsSidebarOpen?.(false);
               }}
-              className={`flex items-center gap-3 py-3 px-2 cursor-pointer transition-all border-b border-transparent ${isActive ? 'border-primary' : 'hover:border-border/60'} group`}
+              className={`flex items-center gap-3 p-3 cursor-pointer transition-colors ${isActive ? 'bg-muted/60' : 'hover:bg-muted/30'}`}
             >
-              <div className="relative">
-                <div className={`w-8 h-8 bg-muted flex items-center justify-center font-black rounded-none border ${isActive ? 'border-primary' : 'border-border'}`}>
-                  {room.name ? room.name[0] : (otherProfile?.displayName?.[0] || 'C')}
-                </div>
+              <div className="relative shrink-0">
+                <Avatar className="h-12 w-12 rounded-full border border-border">
+                  <AvatarImage src={otherProfile?.photoURL} />
+                  <AvatarFallback className="rounded-full bg-primary/10 text-sm font-bold">{room.name ? room.name[0] : (otherProfile?.displayName?.[0] || 'C')}</AvatarFallback>
+                </Avatar>
                 {room.type === 'private' && onlineUsers[otherUid || ''] && (
-                  <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(0,255,65,0.4)]"></div>
+                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`font-bold text-xs truncate uppercase tracking-tight ${isActive ? 'text-primary' : 'text-foreground/80'}`}>
-                  {room.type === 'private' ? (otherProfile?.displayName || 'Unknown Identity') : room.name || 'Group Chat'}
-                </p>
-                <p className="text-[10px] truncate uppercase font-mono text-muted-foreground/60 mt-0.5">
-                  {room.lastMessage ? room.lastMessage.content : 'Handshake Pending'}
+                <div className="flex items-center justify-between">
+                  <p className={`font-semibold text-sm truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
+                    {room.type === 'private' ? (otherProfile?.displayName || 'Unknown') : room.name || 'Group Chat'}
+                  </p>
+                  <span className="text-[10px] text-muted-foreground ml-2 shrink-0">
+                    {room.lastMessage?.createdAt ? format(room.lastMessage.createdAt.toDate(), 'HH:mm') : ''}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">
+                  {room.lastMessage ? room.lastMessage.content : 'Start a conversation'}
                 </p>
               </div>
             </div>
@@ -132,20 +147,21 @@ const Sidebar = ({
       </div>
     </ScrollArea>
 
-    <div className="p-4 border-t border-border mt-auto">
+    {/* User Profile Footer */}
+    <div className="p-3 border-t border-border bg-background/95 backdrop-blur">
        <div className="flex items-center gap-3">
-          <Avatar className="h-8 w-8 rounded-none border border-border">
+          <Avatar className="h-10 w-10 rounded-full border border-border">
             <AvatarImage src={currentUserProfile?.photoURL} />
-            <AvatarFallback className="rounded-none bg-muted text-xs">{currentUserProfile?.displayName?.[0]}</AvatarFallback>
+            <AvatarFallback className="rounded-full bg-muted text-xs font-bold">{currentUserProfile?.displayName?.[0]}</AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-black truncate uppercase tracking-tight">{currentUserProfile?.displayName}</p>
-            <p className="text-[10px] font-mono text-muted-foreground truncate uppercase">{currentUserProfile?.status}</p>
+            <p className="text-sm font-semibold truncate">{currentUserProfile?.displayName}</p>
+            <p className="text-xs text-muted-foreground truncate">{currentUserProfile?.status}</p>
           </div>
           <Sheet>
             <SheetTrigger 
               render={(props) => (
-                <Button {...props} variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
+                <Button {...props} variant="ghost" size="icon" className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground">
                   <Settings className="w-4 h-4" />
                 </Button>
               )}
@@ -255,28 +271,27 @@ export default function App() {
 
   if (!user) {
     return (
-      <div className="h-screen w-full flex items-center justify-center bg-background p-4 font-sans">
-        <Card className="max-w-md w-full p-10 bg-card border-border text-foreground space-y-10 rounded-none border-2 shadow-2xl">
-          <div className="text-center space-y-4">
-            <h1 className="text-5xl font-black tracking-tighter uppercase italic text-primary">ChatPoP</h1>
-            <p className="text-muted-foreground font-mono text-xs uppercase tracking-widest">Zero-Trust Secured Messaging</p>
+      <div className="h-screen w-full flex items-center justify-center bg-background p-4">
+        <Card className="max-w-md w-full p-8 bg-card border-border text-foreground space-y-8 rounded-2xl shadow-xl">
+          <div className="text-center space-y-3">
+            <div className="w-16 h-16 mx-auto bg-primary/10 rounded-full flex items-center justify-center mb-4">
+              <MessageCircle className="w-8 h-8 text-primary" />
+            </div>
+            <h1 className="text-3xl font-bold text-foreground">Welcome to ChatPoP</h1>
+            <p className="text-muted-foreground text-sm">Simple, secure messaging for everyone</p>
           </div>
-          <div className="space-y-6">
-            <Button onClick={handleLogin} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-none h-14 text-lg font-black uppercase tracking-tighter">
-              Verify Identity
+          <div className="space-y-4">
+            <Button onClick={handleLogin} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-full h-12 text-base font-semibold">
+              Sign in with Google
             </Button>
-            <div className="flex justify-center gap-8 pt-4">
-              <div className="flex flex-col items-center gap-2">
-                <ShieldCheck className="w-6 h-6 text-primary" />
-                <span className="text-[8px] font-mono uppercase text-muted-foreground">E2EE</span>
+            <div className="flex justify-center gap-6 pt-2">
+              <div className="flex flex-col items-center gap-1.5">
+                <ShieldCheck className="w-5 h-5 text-primary" />
+                <span className="text-xs text-muted-foreground">End-to-end encrypted</span>
               </div>
-              <div className="flex flex-col items-center gap-2">
-                <Lock className="w-6 h-6 text-primary" />
-                <span className="text-[8px] font-mono uppercase text-muted-foreground">Privacy</span>
-              </div>
-              <div className="flex flex-col items-center gap-2">
-                <Users className="w-6 h-6 text-primary" />
-                <span className="text-[8px] font-mono uppercase text-muted-foreground">Public</span>
+              <div className="flex flex-col items-center gap-1.5">
+                <Lock className="w-5 h-5 text-primary" />
+                <span className="text-xs text-muted-foreground">Private & Secure</span>
               </div>
             </div>
           </div>
@@ -332,41 +347,44 @@ export default function App() {
           {activeRoom ? (
             <>
               {/* Header */}
-              <div className="h-20 flex items-center justify-between px-4 sm:px-8 border-b border-border bg-background z-10 shrink-0">
-                <div className="flex items-center gap-3 sm:gap-6">
-                  <Button variant="ghost" size="icon" className="md:hidden text-muted-foreground" onClick={() => setIsSidebarOpen(true)}>
+              <div className="h-16 flex items-center justify-between px-4 border-b border-border bg-background/95 backdrop-blur z-10 shrink-0">
+                <div className="flex items-center gap-3">
+                  <Button variant="ghost" size="icon" className="md:hidden text-muted-foreground h-9 w-9">
                     <Menu className="w-5 h-5" />
                   </Button>
+                  <div className="relative">
+                    <Avatar className="h-10 w-10 rounded-full border border-border">
+                      <AvatarImage src={otherUserProfile?.photoURL} />
+                      <AvatarFallback className="rounded-full bg-primary/10 text-xs font-bold">{otherUserProfile?.displayName?.[0] || '?'}</AvatarFallback>
+                    </Avatar>
+                    {onlineUsers[currentOtherUser || ''] && (
+                      <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-primary rounded-full border-2 border-background"></div>
+                    )}
+                  </div>
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-black uppercase italic tracking-tighter flex items-center gap-3">
-                      {otherUserProfile?.displayName || ' Handshake Pending'}
-                    </h3>
-                    <div className="flex items-center gap-4 mt-1">
-                      <div className="text-[9px] font-mono uppercase tracking-[0.1em] text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
-                         <span className={`w-1.5 h-1.5 rounded-full ${onlineUsers[currentOtherUser || ''] ? 'bg-primary shadow-[0_0_8px_rgba(0,186,48,0.5)]' : 'bg-muted'}`}></span>
-                         SESSION: {onlineUsers[currentOtherUser || ''] ? 'ACTIVE' : 'IDLE'}
-                      </div>
-                      <div className="hidden xs:flex items-center gap-1 bg-primary/5 px-1.5 border border-primary/20 text-primary text-[8px] font-mono uppercase tracking-widest">
-                         <ShieldCheck className="w-2.5 h-2.5" /> SECURE_HANDSHAKE
-                      </div>
-                    </div>
+                    <h3 className="text-sm font-semibold">{otherUserProfile?.displayName || 'Unknown User'}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {typingUsers[currentOtherUser || ''] ? 'typing...' : onlineUsers[currentOtherUser || ''] ? 'online' : 'offline'}
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 sm:gap-4">
-                  <div className="hidden lg:block px-3 py-1.5 bg-primary/10 border border-primary/30 text-primary font-mono text-[10px] uppercase tracking-widest">
-                    AES-256_VERIFIED
-                  </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="icon" className="hidden sm:flex h-9 w-9 text-muted-foreground hover:text-primary">
+                    <Phone className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="hidden sm:flex h-9 w-9 text-muted-foreground hover:text-primary">
+                    <Video className="w-4 h-4" />
+                  </Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger 
-                      render={(props) => (
-                        <Button {...props} variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
-                          <MoreVertical className="w-5 h-5" />
-                        </Button>
-                      )}
-                    />
-                    <DropdownMenuContent className="bg-background border-border text-foreground rounded-none">
-                       <DropdownMenuItem className="hover:bg-muted font-mono text-[10px] uppercase p-3 cursor-pointer">Export Logs</DropdownMenuItem>
-                       <DropdownMenuItem className="hover:bg-muted font-mono text-[10px] uppercase p-3 cursor-pointer text-destructive">Terminate Handshake</DropdownMenuItem>
+                    <DropdownMenuTrigger render={(props) => (
+                      <Button {...props} variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-primary">
+                        <MoreVertical className="w-4 h-4" />
+                      </Button>
+                    )} />
+                    <DropdownMenuContent className="bg-background border-border rounded-lg">
+                       <DropdownMenuItem className="hover:bg-muted text-sm p-2 cursor-pointer">View Profile</DropdownMenuItem>
+                       <DropdownMenuItem className="hover:bg-muted text-sm p-2 cursor-pointer">Search in Chat</DropdownMenuItem>
+                       <DropdownMenuItem className="hover:bg-destructive/10 text-destructive text-sm p-2 cursor-pointer">Block User</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -374,7 +392,7 @@ export default function App() {
 
               {/* Messages Area */}
               <ScrollArea className="flex-1 p-4 sm:p-8">
-                <div className="space-y-10 max-w-4xl mx-auto min-h-full">
+                <div className="space-y-4 max-w-4xl mx-auto min-h-full">
                   {messages.map((msg, idx) => {
                     const isMe = msg.senderId === user.uid;
                     const otherUid = activeRoom.members.find(id => id !== user.uid);
@@ -382,17 +400,17 @@ export default function App() {
                     const msgContent = decryptMessage(msg, otherProfile?.publicKey);
 
                     return (
-                      <div key={`msg-${msg.id || idx}`} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`max-w-[85%] sm:max-w-[80%] group relative ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
-                          <div className={`px-4 sm:px-5 py-3 text-sm font-sans tracking-tight leading-relaxed ${isMe ? 'bg-muted/40 border-r-2 border-primary/40 text-foreground' : 'bg-muted border-l-2 border-primary text-foreground'}`}>
+                      <div key={`msg-${msg.id || idx}`} className={`flex ${isMe ? 'justify-end' : 'justify-start'} group`}>
+                        <div className={`max-w-[85%] sm:max-w-[70%] relative ${isMe ? 'items-end' : 'items-start'} flex flex-col`}>
+                          <div className={`px-4 py-2.5 text-sm leading-relaxed rounded-2xl ${isMe ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted text-foreground rounded-bl-md'}`}>
                             {msgContent}
                           </div>
-                          <div className="flex items-center gap-2 mt-2 px-1">
-                            <span className="text-[8px] font-mono uppercase text-muted-foreground/60 tracking-wider">
-                              {msg.createdAt ? format(msg.createdAt.toDate(), 'HH:mm:ss') : '--:--:--'}
+                          <div className={`flex items-center gap-1.5 mt-1 px-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                            <span className="text-[10px] text-muted-foreground/70">
+                              {msg.createdAt ? format(msg.createdAt.toDate(), 'HH:mm') : '--:--'}
                             </span>
                             {isMe && (
-                              <div className="text-primary/60">
+                              <div className={msg.readBy.length > 1 ? 'text-primary/70' : 'text-muted-foreground/50'}>
                                 {msg.readBy.length > 1 ? <CheckCheck className="w-3 h-3" /> : <Check className="w-3 h-3" />}
                               </div>
                             )}
@@ -403,8 +421,12 @@ export default function App() {
                   })}
                   {typingUsers[currentOtherUser || ''] && (
                     <div className="flex justify-start">
-                      <div className="text-primary font-mono text-[8px] uppercase tracking-[0.2em] italic animate-pulse">
-                        Identity '{otherUserProfile?.displayName}' is transmitting data...
+                      <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3">
+                        <div className="flex gap-1">
+                          <span className="w-1.5 h-1.5 bg-muted-foreground/60 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                          <span className="w-1.5 h-1.5 bg-muted-foreground/60 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                          <span className="w-1.5 h-1.5 bg-muted-foreground/60 rounded-full animate-bounce"></span>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -412,63 +434,86 @@ export default function App() {
               </ScrollArea>
 
               {/* Input Area */}
-              <div className="p-4 sm:p-8 border-t border-border bg-background">
-                <div className="max-w-4xl mx-auto flex items-stretch gap-2 sm:gap-4">
-                  <Input 
-                    value={messageInput}
-                    onChange={(e) => {
-                      setMessageInput(e.target.value);
-                      setTyping(e.target.value.length > 0);
-                    }}
-                    onBlur={() => setTyping(false)}
-                    placeholder="ENTER_TRANSMISSION..."
-                    className="flex-1 bg-muted/20 border-border rounded-none h-12 sm:h-14 font-mono text-xs uppercase tracking-widest focus-visible:ring-primary px-4 sm:px-6"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && messageInput.trim()) {
-                        sendMessage(messageInput);
-                        setMessageInput('');
-                        setTyping(false);
-                      }
-                    }}
-                  />
-                  <Button 
-                    className="h-12 sm:h-14 px-4 sm:px-8 bg-primary text-primary-foreground hover:bg-primary/90 rounded-none font-black uppercase tracking-tighter italic shrink-0"
-                    onClick={() => {
-                      if (messageInput.trim()) {
-                        sendMessage(messageInput);
-                        setMessageInput('');
-                        setTyping(false);
-                      }
-                    }}
-                  >
-                    SEND
+              <div className="p-3 sm:p-4 border-t border-border bg-background">
+                <div className="max-w-4xl mx-auto flex items-center gap-2">
+                  <Button variant="ghost" size="icon" className="hidden sm:flex h-10 w-10 text-muted-foreground hover:text-primary rounded-full">
+                    <Smile className="w-5 h-5" />
                   </Button>
+                  <Button variant="ghost" size="icon" className="hidden sm:flex h-10 w-10 text-muted-foreground hover:text-primary rounded-full">
+                    <Paperclip className="w-5 h-5" />
+                  </Button>
+                  <div className="flex-1 relative">
+                    <Input 
+                      value={messageInput}
+                      onChange={(e) => {
+                        setMessageInput(e.target.value);
+                        setTyping(e.target.value.length > 0);
+                      }}
+                      onBlur={() => setTyping(false)}
+                      placeholder="Message"
+                      className="w-full bg-muted/30 border-transparent rounded-full h-11 px-4 focus-visible:ring-1 focus-visible:ring-primary/30"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey && messageInput.trim()) {
+                          e.preventDefault();
+                          sendMessage(messageInput);
+                          setMessageInput('');
+                          setTyping(false);
+                        }
+                      }}
+                    />
+                  </div>
+                  {messageInput.trim() ? (
+                    <Button 
+                      className="h-11 w-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 p-0"
+                      onClick={() => {
+                        if (messageInput.trim()) {
+                          sendMessage(messageInput);
+                          setMessageInput('');
+                          setTyping(false);
+                        }
+                      }}
+                    >
+                      <Send className="w-5 h-5 ml-0.5" />
+                    </Button>
+                  ) : (
+                    <>
+                      <Button variant="ghost" size="icon" className="hidden sm:flex h-10 w-10 text-muted-foreground hover:text-primary rounded-full">
+                        <Phone className="w-5 h-5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="hidden sm:flex h-10 w-10 text-muted-foreground hover:text-primary rounded-full">
+                        <Video className="w-5 h-5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-primary rounded-full">
+                        <Mic className="w-5 h-5" />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </>
           ) : (
             /* Standby State */
-            <div className="flex-1 flex flex-col items-center justify-center p-8">
-              <div className="md:hidden absolute top-6 left-6">
-                <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)}>
-                  <Menu className="w-6 h-6 text-primary" />
+            <div className="flex-1 flex flex-col items-center justify-center p-8 bg-muted/20">
+              <div className="md:hidden absolute top-4 left-4 z-10">
+                <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)} className="rounded-full">
+                  <Menu className="w-5 h-5" />
                 </Button>
               </div>
-              <div className="w-24 h-24 sm:w-32 sm:h-32 border-2 border-border border-dashed flex items-center justify-center mb-8 rotate-3 transition-transform hover:rotate-0">
-                <ShieldAlert className="w-10 h-10 sm:w-12 sm:h-12 text-muted-foreground/40" />
-              </div>
               <div className="text-center space-y-4 max-w-sm">
-                <h3 className="text-4xl sm:text-5xl font-black uppercase italic tracking-tighter text-foreground opacity-20">STANDBY_</h3>
-                <p className="text-[10px] uppercase font-mono tracking-widest text-muted-foreground leading-loose px-4">
-                  End-to-end encrypted session waiting for handshake. No active channel detected in the current environment.
+                <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center mb-6">
+                  <MessageCircle className="w-10 h-10 text-primary/50" />
+                </div>
+                <h3 className="text-2xl font-bold text-foreground">Select a Chat</h3>
+                <p className="text-sm text-muted-foreground px-4">
+                  Choose a conversation from the sidebar or start a new chat to begin messaging
                 </p>
-                <div className="pt-8">
+                <div className="pt-4">
                   <Button 
                     variant="outline" 
-                    className="border-primary border-2 text-primary font-black uppercase tracking-widest rounded-none h-12 px-8 hover:bg-primary hover:text-black transition-all"
+                    className="border-primary text-primary hover:bg-primary hover:text-primary-foreground rounded-full h-11 px-6 transition-all"
                     onClick={() => setIsInviteOpen(true)}
                   >
-                    LINK IDENTITY
+                    Start New Chat
                   </Button>
                 </div>
               </div>
@@ -480,62 +525,61 @@ export default function App() {
         <motion.div 
           initial={{ x: 20, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          className="hidden lg:flex w-full max-w-[280px] border-l border-border flex-col h-full bg-background overflow-y-auto"
+          className="hidden lg:flex w-full max-w-[280px] border-l border-border flex-col h-full bg-muted/30 overflow-y-auto"
         >
-          <div className="p-6 h-full flex flex-col">
-            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 mb-8 border-b border-border pb-2">Node Information</div>
+          <div className="p-5 h-full flex flex-col">
+            <h4 className="text-sm font-semibold text-foreground mb-4 pb-3 border-b border-border">Contact Info</h4>
             
             {activeRoom && otherUserProfile ? (
                <div className="flex-1 flex flex-col h-full">
-                  <div className="mb-10 text-center">
-                    <div className="w-20 h-20 mx-auto bg-muted border border-border mb-6 flex items-center justify-center relative overflow-hidden">
-                      <Avatar className="w-full h-full rounded-none">
+                  <div className="mb-6 text-center">
+                    <div className="w-24 h-24 mx-auto bg-muted rounded-full mb-4 flex items-center justify-center relative overflow-hidden border border-border">
+                      <Avatar className="w-full h-full rounded-full">
                         <AvatarImage src={otherUserProfile?.photoURL} />
-                        <AvatarFallback className="rounded-none text-2xl font-black">{otherUserProfile?.displayName?.[0]}</AvatarFallback>
+                        <AvatarFallback className="rounded-full text-xl font-bold">{otherUserProfile?.displayName?.[0]}</AvatarFallback>
                       </Avatar>
-                      <div className={`absolute bottom-0 right-0 w-4 h-4 rounded-none border-2 border-background ${onlineUsers[currentOtherUser || ''] ? 'bg-primary shadow-[0_0_8px_rgba(0,186,48,0.5)]' : 'bg-muted'}`}></div>
+                      <div className={`absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 border-background ${onlineUsers[currentOtherUser || ''] ? 'bg-primary' : 'bg-muted'}`}></div>
                     </div>
-                    <h3 className="text-lg font-black uppercase tracking-tighter mb-1">{otherUserProfile?.displayName}</h3>
-                    <div className="text-[8px] font-mono text-muted-foreground uppercase tracking-[0.15em] italic">
-                      "{otherUserProfile?.status || 'Active Node'}"
-                    </div>
+                    <h3 className="text-base font-semibold mb-1">{otherUserProfile?.displayName}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {onlineUsers[currentOtherUser || ''] ? 'Online' : 'Offline'}
+                    </p>
                   </div>
 
-                  <div className="space-y-6">
-                    <div className="bg-muted/30 p-4 border border-border/50">
-                      <div className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-3">Public Encryption Key</div>
-                      <div className="font-mono text-[9px] text-primary/80 break-all leading-snug uppercase">
-                        {otherUserProfile?.publicKey?.substring(0, 100)}...
+                  <div className="space-y-3">
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-medium text-muted-foreground mb-1">About</p>
+                      <p className="text-sm text-foreground">{otherUserProfile?.status || 'No status'}</p>
+                    </div>
+
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Encryption</p>
+                      <div className="flex items-center gap-2 text-xs text-primary">
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>End-to-end encrypted</span>
                       </div>
                     </div>
 
-                    <div className="bg-muted/30 p-4 border border-border/50">
-                      <div className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mb-4">Transmission Stats</div>
-                      <div className="space-y-3 font-mono text-[9px] uppercase">
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Encryption</span>
-                          <span className="text-foreground">X25519_POLY1305</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Session</span>
-                          <span className={`${onlineUsers[currentOtherUser || ''] ? 'text-primary font-bold' : 'text-zinc-500'}`}>
-                            {onlineUsers[currentOtherUser || ''] ? 'ESTABLISHED' : 'STANDBY'}
-                          </span>
-                        </div>
+                    <div className="bg-background p-3 rounded-lg border border-border">
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Privacy & Support</p>
+                      <div className="space-y-2 text-xs">
+                        <button className="block w-full text-left hover:text-primary transition-colors">Block Contact</button>
+                        <button className="block w-full text-left hover:text-primary transition-colors">Report User</button>
+                        <button className="block w-full text-left hover:text-destructive transition-colors text-destructive">Clear Chat</button>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-auto pt-8">
-                     <Button variant="outline" className="w-full rounded-none border-destructive/30 text-destructive/70 hover:bg-destructive hover:text-destructive-foreground font-black uppercase tracking-widest text-[9px] h-10">
-                        Sanitize Channel
+                  <div className="mt-auto pt-6">
+                     <Button variant="outline" className="w-full rounded-full border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground text-xs h-10">
+                        Delete Chat
                      </Button>
                   </div>
                </div>
             ) : (
-               <div className="flex-1 flex flex-col items-center justify-center gap-4 opacity-10">
-                  <ShieldCheck className="w-16 h-16" />
-                  <div className="text-[8px] font-mono uppercase tracking-[0.4em]">Awaiting Uplink...</div>
+               <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+                  <MessageCircle className="w-12 h-12 opacity-20" />
+                  <p className="text-xs">Select a chat to view info</p>
                </div>
             )}
           </div>
